@@ -1,0 +1,1833 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analizador de Vigas Isostáticas y Fuerzas Internas - Universidad Tecnológica Indoamérica</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        :root {
+            --uti-purple: #4B1C71;
+            --uti-purple-dark: #2B0D44;
+            --uti-purple-mid: #652A96;
+            --uti-purple-light: #F5EFFB;
+            --uti-purple-soft: #EDE2F7;
+            --uti-purple-border: #D6BFEB;
+            --uti-orange: #F37021;
+            --uti-orange-dark: #C8540E;
+            --uti-orange-light: #FFF3EB;
+            --uti-white: #FFFFFF;
+            --bg-page: #EFE7F7;
+            --text-dark: #200A33;
+            --text-muted: #5C4970;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: radial-gradient(circle at top right, #F8F3FC 0%, var(--bg-page) 100%);
+            margin: 0;
+            padding: 16px;
+            color: var(--text-dark);
+        }
+
+        .container {
+            max-width: 1460px;
+            margin: 0 auto;
+            background: var(--uti-white);
+            border-radius: 18px;
+            box-shadow: 0 22px 55px rgba(43, 13, 68, 0.18);
+            overflow: hidden;
+            border: 1px solid var(--uti-purple-border);
+        }
+
+        .header-uti {
+            background: linear-gradient(125deg, var(--uti-purple-dark) 0%, var(--uti-purple) 55%, var(--uti-purple-mid) 100%);
+            color: var(--uti-white);
+            padding: 20px 32px;
+            border-bottom: 5px solid var(--uti-orange);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .header-brand { display: flex; align-items: center; gap: 18px; }
+
+        .logo-2d-box {
+            width: 78px;
+            height: 78px;
+            border-radius: 18px;
+            background: linear-gradient(145deg, #FFFFFF 0%, #F7F2FC 100%);
+            border: 2.5px solid var(--uti-orange);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.30);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px;
+            flex-shrink: 0;
+        }
+
+        .logo-2d-box svg { width: 100%; height: 100%; display: block; }
+
+        .header-main h4 {
+            margin: 0 0 4px 0;
+            font-size: 11.5px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--uti-orange);
+            font-weight: 800;
+        }
+
+        .header-main h1 { margin: 0 0 4px 0; font-size: 22.5px; font-weight: 800; color: var(--uti-white); }
+        .header-main p { margin: 0; font-size: 13px; color: var(--uti-purple-soft); }
+
+        .header-credit {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 9px 15px;
+            border-radius: 12px;
+            font-size: 12px;
+            color: var(--uti-purple-soft);
+            text-align: right;
+            line-height: 1.45;
+        }
+
+        .header-credit strong { color: var(--uti-white); font-size: 13.5px; }
+
+        .app-grid { display: grid; grid-template-columns: 420px 1fr; }
+        @media (max-width: 1100px) { .app-grid { grid-template-columns: 1fr; } }
+
+        .sidebar {
+            background: linear-gradient(180deg, var(--uti-purple-light) 0%, #EFE5FA 100%);
+            border-right: 1px solid var(--uti-purple-border);
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 13px;
+            max-height: 2050px;
+            overflow-y: auto;
+        }
+
+        .card-box {
+            background: var(--uti-white);
+            border: 1px solid var(--uti-purple-border);
+            border-radius: 12px;
+            padding: 13px 14px;
+            box-shadow: 0 3px 10px rgba(75, 28, 113, 0.05);
+        }
+
+        .card-header {
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--uti-purple);
+            border-bottom: 2px solid var(--uti-purple-light);
+            padding-bottom: 7px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .sign-hint {
+            font-size: 11px;
+            color: var(--text-muted);
+            background: var(--uti-purple-light);
+            border-radius: 6px;
+            padding: 5px 8px;
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+
+        .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+        .row-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 5px; }
+
+        label { font-size: 11px; font-weight: 700; color: var(--text-dark); display: block; margin-bottom: 3px; }
+
+        input, select {
+            width: 100%;
+            padding: 6px 8px;
+            border: 1px solid #BC9FDA;
+            border-radius: 7px;
+            font-size: 12.6px;
+            background: var(--uti-white);
+            color: var(--text-dark);
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--uti-purple);
+            box-shadow: 0 0 0 2.5px rgba(75, 28, 113, 0.16);
+        }
+
+        .btn {
+            border: none;
+            border-radius: 7px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.16s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .btn-add { background: var(--uti-purple); color: #fff; padding: 5px 10px; font-size: 11.5px; }
+        .btn-add:hover { background: var(--uti-purple-dark); }
+        .btn-orange { background: var(--uti-orange); color: #fff; padding: 5px 10px; font-size: 11.5px; }
+        .btn-orange:hover { background: var(--uti-orange-dark); }
+        .btn-del { background: #DC2626; color: #fff; padding: 4px 8px; font-size: 11px; }
+        .btn-del:hover { background: #991B1B; }
+
+        .btn-calc {
+            background: linear-gradient(135deg, var(--uti-orange) 0%, var(--uti-orange-dark) 100%);
+            color: #fff;
+            width: 100%;
+            padding: 13px;
+            font-size: 14.5px;
+            border-radius: 10px;
+            box-shadow: 0 6px 16px rgba(243, 112, 33, 0.32);
+        }
+        .btn-calc:hover { filter: brightness(1.06); transform: translateY(-1px); }
+
+        .item-row {
+            background: var(--uti-purple-light);
+            border: 1px solid var(--uti-purple-border);
+            border-left: 4px solid var(--uti-purple);
+            border-radius: 8px;
+            padding: 8px;
+            margin-bottom: 7px;
+        }
+        .item-row.orange-accent { border-left-color: var(--uti-orange); background: var(--uti-orange-light); }
+
+        .empty-msg {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            text-align: center;
+            padding: 7px;
+            background: var(--uti-purple-light);
+            border-radius: 7px;
+            border: 1px dashed #BC9FDA;
+        }
+
+        .main-content { padding: 22px; display: flex; flex-direction: column; gap: 20px; }
+
+        .notice-err {
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 13px;
+            font-weight: 700;
+            background: #FEF2F2;
+            border: 1px solid #FCA5A5;
+            color: #991B1B;
+            display: inline-block;
+        }
+
+        .dual-viewers { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 16px; }
+        @media (max-width: 960px) { .dual-viewers { grid-template-columns: 1fr; } }
+
+        .viewer-card {
+            border: 1px solid var(--uti-purple-border);
+            border-radius: 13px;
+            overflow: hidden;
+            background: #fff;
+            box-shadow: 0 5px 15px rgba(75, 28, 113, 0.07);
+        }
+
+        .viewer-top {
+            background: linear-gradient(90deg, var(--uti-purple-dark), var(--uti-purple));
+            color: #fff;
+            padding: 9px 14px;
+            font-size: 12.5px;
+            font-weight: 700;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .viewer-top small {
+            background: rgba(243, 112, 33, 0.28);
+            border: 1px solid rgba(243, 112, 33, 0.45);
+            color: #FFF3EB;
+            padding: 2px 7px;
+            border-radius: 5px;
+            font-size: 10.5px;
+        }
+
+        .legend-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 7px 12px;
+            background: #FAF6FE;
+            border-bottom: 1px solid var(--uti-purple-border);
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-dark);
+            flex-wrap: wrap;
+        }
+
+        #canvasViga2D { width: 100%; height: 270px; display: block; background: #fff; cursor: crosshair; }
+        #container3D {
+            width: 100%;
+            height: 270px;
+            position: relative;
+            background: radial-gradient(circle at center, #FFFFFF 0%, #EAE0F5 100%);
+            cursor: grab;
+        }
+
+        .cam-bar { position: absolute; bottom: 10px; right: 10px; display: flex; gap: 6px; z-index: 10; }
+        .cam-btn {
+            background: var(--uti-purple-dark);
+            color: #fff;
+            border: 1px solid var(--uti-orange);
+            border-radius: 6px;
+            padding: 4px 9px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .cam-btn:hover { background: var(--uti-orange); }
+
+        .sec-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--uti-purple);
+            border-bottom: 2px solid var(--uti-purple-border);
+            padding-bottom: 7px;
+            margin: 18px 0 12px 0;
+        }
+        .sec-title:first-child { margin-top: 0; }
+
+        .tabs-bar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+        .tab-btn {
+            background: var(--uti-purple-light);
+            color: var(--uti-purple);
+            border: 1px solid var(--uti-purple-border);
+            padding: 9px 15px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .tab-btn.active { background: var(--uti-purple); color: #fff; border-color: var(--uti-purple); }
+
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+        .kpi-card {
+            background: linear-gradient(145deg, #FFFFFF 0%, var(--uti-purple-light) 100%);
+            border: 1px solid var(--uti-purple-border);
+            border-top: 4px solid var(--uti-purple);
+            border-radius: 10px;
+            padding: 11px 14px;
+        }
+        .kpi-card.orange { border-top-color: var(--uti-orange); }
+        .kpi-card small { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+        .kpi-card .val { font-size: 18px; font-weight: 800; color: var(--uti-purple-dark); margin: 4px 0 2px 0; }
+        .kpi-card .sub { font-size: 11.5px; color: var(--text-muted); }
+
+        .data-table { width: 100%; border-collapse: collapse; font-size: 13px; border-radius: 10px; overflow: hidden; }
+        .data-table th, .data-table td { border: 1px solid var(--uti-purple-border); padding: 8px 10px; text-align: center; }
+        .data-table th { background: linear-gradient(90deg, var(--uti-purple-dark), var(--uti-purple)); color: #fff; }
+        .data-table tr:nth-child(even) { background: var(--uti-purple-light); }
+
+        .step-card {
+            background: var(--uti-purple-light);
+            border: 1px solid var(--uti-purple-border);
+            border-left: 5px solid var(--uti-purple);
+            border-radius: 10px;
+            padding: 13px 16px;
+            margin-bottom: 12px;
+            font-size: 13px;
+            line-height: 1.58;
+        }
+        .step-card.orange { border-left-color: var(--uti-orange); background: var(--uti-orange-light); }
+
+        .eq-box {
+            font-family: 'Consolas', 'Courier New', monospace;
+            background: #FFFFFF;
+            border: 1px solid var(--uti-purple-border);
+            border-radius: 7px;
+            padding: 9px 11px;
+            margin-top: 7px;
+            font-size: 12.2px;
+            color: var(--text-dark);
+            line-height: 1.62;
+        }
+
+        .diag-canvas {
+            width: 100%;
+            height: 250px;
+            display: block;
+            background: #FFFFFF;
+            border: 1px solid var(--uti-purple-border);
+            border-radius: 10px;
+            margin-bottom: 14px;
+        }
+
+        .corte-toolbar {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr 1fr;
+            gap: 12px;
+            background: var(--uti-purple-light);
+            border: 1px solid var(--uti-purple-border);
+            padding: 12px 14px;
+            border-radius: 10px;
+            margin-bottom: 14px;
+            align-items: end;
+        }
+        @media (max-width: 820px) { .corte-toolbar { grid-template-columns: 1fr; } }
+
+        .corte-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+        @media (max-width: 960px) { .corte-grid { grid-template-columns: 1fr; } }
+
+        #canvasCorteDCL {
+            width: 100%;
+            height: 260px;
+            display: block;
+            background: #FFFFFF;
+            border: 1px solid var(--uti-purple-border);
+            border-radius: 10px;
+        }
+
+        .footer-bar {
+            background: var(--uti-purple-dark);
+            color: var(--uti-purple-soft);
+            text-align: center;
+            padding: 14px;
+            font-size: 12.5px;
+            border-top: 4px solid var(--uti-orange);
+        }
+        .footer-bar strong { color: var(--uti-orange); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header class="header-uti">
+        <div class="header-brand">
+            <div class="logo-2d-box" title="Universidad Tecnológica Indoamérica">
+                <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="utiGradPurple" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#5D248C"/>
+                            <stop offset="100%" stop-color="#371257"/>
+                        </linearGradient>
+                        <linearGradient id="utiGradOrange" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#FF8538"/>
+                            <stop offset="100%" stop-color="#E56112"/>
+                        </linearGradient>
+                    </defs>
+                    <path d="M16 14 H67 C51 22 49 36 49 78 V105 H42 C24 97 16 82 16 62 Z" fill="url(#utiGradPurple)"/>
+                    <path d="M56 38 C56 22 67 14 87 14 H104 V38 Z" fill="url(#utiGradOrange)"/>
+                    <path d="M56 44 H104 V62 C104 82 91 97 56 105 Z" fill="url(#utiGradPurple)"/>
+                </svg>
+            </div>
+            <div class="header-main">
+                <h4>Universidad Tecnológica Indoamérica</h4>
+                <h1>Analizador de Vigas Isostáticas — Reacciones, Diagramas y Fuerzas Internas</h1>
+                <p>Facultad de Ingenierías — Resistencia de Materiales | Ingeniería Civil</p>
+            </div>
+        </div>
+        <div class="header-credit">
+            <span>Desarrollado por</span><br>
+            <strong>Michael Aucatoma</strong>
+        </div>
+    </header>
+
+    <div class="app-grid">
+        <aside class="sidebar">
+            <div class="card-box">
+                <div class="card-header"><span>📚 Ejercicios de Referencia</span></div>
+                <select id="selectEjemplo" onchange="cargarEjemplo()">
+                    <option value="empotrada" selected>1. Viga Empotrada (Voladizo) con Carga Puntual, Distribuida y Momento</option>
+                    <option value="biapoyada_voladizo">2. Viga Biapoyada con Voladizo y Carga Triangular</option>
+                    <option value="simple_mixta">3. Viga Simplemente Apoyada con Cargas Mixtas e Inclinada</option>
+                </select>
+                <div style="margin-top:8px;" class="row-3">
+                    <div>
+                        <label>Longitud Total L:</label>
+                        <input type="number" id="vigaL" step="0.1" min="0.1" value="6" onchange="sincronizarCorteMax(); actualizarTodo();">
+                    </div>
+                    <div>
+                        <label>Unidad Fuerza:</label>
+                        <select id="uFuerza" onchange="actualizarTodo()">
+                            <option value="kN" selected>kN</option>
+                            <option value="N">N</option>
+                            <option value="lb">lb</option>
+                            <option value="kip">kip</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Unidad Long.:</label>
+                        <select id="uLong" onchange="actualizarTodo()">
+                            <option value="m" selected>m</option>
+                            <option value="ft">ft</option>
+                            <option value="in">in</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-box">
+                <div class="card-header"><span>🏗️ 1. Configuración de Apoyos</span></div>
+                <label>Sistema de Sustentación Isostática:</label>
+                <select id="tipoApoyoViga" onchange="actualizarUIApoyos(); actualizarTodo();">
+                    <option value="empotrado_izq" selected>Empotramiento en Extremo Izquierdo (x = 0)</option>
+                    <option value="empotrado_der">Empotramiento en Extremo Derecho (x = L)</option>
+                    <option value="biapoyada">Viga Biapoyada (Apoyo Fijo en xA + Rodillo en xB)</option>
+                </select>
+                <div id="boxCoordenadasBiapoyada" class="row-2" style="margin-top:8px; display:none;">
+                    <div>
+                        <label>Posición Apoyo Fijo xA:</label>
+                        <input type="number" id="posXA" step="0.1" value="0" onchange="actualizarTodo()">
+                    </div>
+                    <div>
+                        <label>Posición Rodillo xB:</label>
+                        <input type="number" id="posXB" step="0.1" value="6" onchange="actualizarTodo()">
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-box">
+                <div class="card-header">
+                    <span>⬇️ 2. Cargas Puntuales (Fx, Fy)</span>
+                    <button type="button" class="btn btn-orange" onclick="agregarPuntual(3, 0, -10, true)">+ Puntual</button>
+                </div>
+                <div class="sign-hint">
+                    <b>Signos:</b> <b>Fy &lt; 0</b> hacia abajo, <b>Fy &gt; 0</b> hacia arriba; <b>Fx &gt; 0</b> derecha.
+                </div>
+                <div id="listaPuntuales"></div>
+            </div>
+
+            <div class="card-box">
+                <div class="card-header">
+                    <span>🧱 3. Cargas Distribuidas q(x)</span>
+                    <button type="button" class="btn btn-add" onclick="agregarDistribuida(0, 4, -5, -5, true)">+ Distribuida</button>
+                </div>
+                <div class="sign-hint">
+                    <b>q1</b> en x1 y <b>q2</b> en x2 (negativo = hacia abajo). Ej: rect. <code>-5</code> a <code>-5</code>; triang. <code>0</code> a <code>-6</code>.
+                </div>
+                <div id="listaDistribuidas"></div>
+            </div>
+
+            <div class="card-box">
+                <div class="card-header">
+                    <span>🔄 4. Momentos Puntuales Externos (M)</span>
+                    <button type="button" class="btn btn-orange" onclick="agregarMomento(6, -12, true)">+ Momento</button>
+                </div>
+                <div class="sign-hint">
+                    <b>Signos:</b> <b>M &gt; 0</b> Antihorario (+↺), <b>M &lt; 0</b> Horario (-↻).
+                </div>
+                <div id="listaMomentos"></div>
+            </div>
+
+            <button type="button" class="btn btn-calc" onclick="actualizarTodo()">🔄 Calcular Viga y Fuerzas Internas</button>
+        </aside>
+
+        <main class="main-content">
+            <div id="avisoEstado" class="notice-err" style="display:none;"></div>
+
+            <div class="dual-viewers">
+                <div class="viewer-card">
+                    <div class="viewer-top">
+                        <span>📐 Esquema Estructural 2D (Clic para mover corte x<sub>c</sub>)</span>
+                        <small>Línea punteada roja = Sección de corte x<sub>c</sub></small>
+                    </div>
+                    <div class="legend-bar">
+                        <span>🟪 Empotramiento (Rx, Ry, M)</span>
+                        <span>▲ Apoyo Fijo / Rodillo</span>
+                        <span>⬇/↻ Cargas y Momentos</span>
+                    </div>
+                    <canvas id="canvasViga2D"></canvas>
+                </div>
+
+                <div class="viewer-card">
+                    <div class="viewer-top">
+                        <span>🧊 Modelo Estructural 3D Interactivo</span>
+                        <small>Clic izquierdo: Rotar 360° • Rueda: Zoom</small>
+                    </div>
+                    <div class="legend-bar">
+                        <span>Perfil IPE Morado UTI</span>
+                        <span>Plano de Corte Naranja en x<sub>c</sub></span>
+                    </div>
+                    <div id="container3D">
+                        <div class="cam-bar">
+                            <button type="button" class="cam-btn" onclick="resetCamara3D()">🎯 Vista</button>
+                            <button type="button" class="cam-btn" onclick="vistaFrontal3D()">👁️ Frontal</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="kpi-grid" id="panelKPIs"></div>
+
+            <section>
+                <div class="tabs-bar">
+                    <button type="button" class="tab-btn active" onclick="cambiarTab('tabDiagramas', this)">📈 Diagramas V(x) y M(x) + Tabla de Puntos</button>
+                    <button type="button" class="tab-btn" onclick="cambiarTab('tabInternas', this)">✂️ Fuerzas Internas en Corte x<sub>c</sub> (DCL + Ecuaciones)</button>
+                    <button type="button" class="tab-btn" onclick="cambiarTab('tabMemoria', this)">📝 Memoria de Cálculo (Reacciones y Tramos)</button>
+                </div>
+
+                <div id="tabDiagramas">
+                    <h3 class="sec-title">📊 Diagrama de Fuerza Cortante V(x) y Momento Flector M(x)</h3>
+                    <canvas id="canvasCortante" class="diag-canvas"></canvas>
+                    <canvas id="canvasMomento" class="diag-canvas"></canvas>
+
+                    <h3 class="sec-title">📋 Valores Críticos y Tabla por Coordenadas (Precisión a 3 decimales)</h3>
+                    <div id="tablaPuntosCriticos"></div>
+                </div>
+
+                <div id="tabInternas" style="display:none;">
+                    <h3 class="sec-title">✂️ Cálculo de Fuerzas Internas en la Sección de Corte x<sub>c</sub></h3>
+                    <div class="corte-toolbar">
+                        <div>
+                            <label>Coordenada de Corte x<sub>c</sub> (<span class="lbl-uLong">m</span>) — o haz clic en la viga 2D:</label>
+                            <div style="display:flex; gap:8px; align-items:center;">
+                                <input type="range" id="sliderCorte" min="0" max="6" step="0.05" value="2.5" oninput="syncCorteDesdeSlider()">
+                                <input type="number" id="inputCorteX" step="0.05" min="0" max="6" value="2.5" style="width:95px;" onchange="syncCorteDesdeInput()">
+                            </div>
+                        </div>
+                        <div>
+                            <label>Tramo / Lado de Análisis del Corte:</label>
+                            <select id="ladoCorteViga" onchange="actualizarTodo()">
+                                <option value="izq" selected>Tramo Izquierdo (0 ≤ x ≤ x_c)</option>
+                                <option value="der">Tramo Derecho (x_c ≤ x ≤ L)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Atajo rápido a punto notable:</label>
+                            <select id="selPuntoNotable" onchange="irAPuntoNotable()">
+                                <option value="">-- Elegir punto --</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="resultadoFuerzasInternas"></div>
+                </div>
+
+                <div id="tabMemoria" style="display:none;">
+                    <h3 class="sec-title">📝 Memoria Analítica Paso a Paso (Equilibrio Global y Tramos)</h3>
+                    <div id="memoriaPasoAPaso"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <footer class="footer-bar">
+        <strong>Universidad Tecnológica Indoamérica</strong> — Facultad de Ingenierías | Cátedra de Resistencia de Materiales • Desarrollado por <strong>Michael Aucatoma</strong>
+    </footer>
+</div>
+
+<script>
+    const EJEMPLOS_VIGA = {
+        empotrada: {
+            L: 6, uFuerza: 'kN', uLong: 'm',
+            tipoApoyo: 'empotrado_izq', xA: 0, xB: 6,
+            corteX: 2.5,
+            puntuales: [{ x: 4, fx: 0, fy: -12 }],
+            distribuidas: [{ x1: 0, x2: 3, q1: -4, q2: -4 }],
+            momentos: [{ x: 6, m: -10 }]
+        },
+        biapoyada_voladizo: {
+            L: 8, uFuerza: 'kN', uLong: 'm',
+            tipoApoyo: 'biapoyada', xA: 0, xB: 6,
+            corteX: 3.5,
+            puntuales: [{ x: 8, fx: 0, fy: -8 }],
+            distribuidas: [{ x1: 0, x2: 6, q1: 0, q2: -6 }],
+            momentos: [{ x: 3, m: 15 }]
+        },
+        simple_mixta: {
+            L: 6, uFuerza: 'lb', uLong: 'ft',
+            tipoApoyo: 'biapoyada', xA: 0, xB: 6,
+            corteX: 2.0,
+            puntuales: [{ x: 2, fx: 300, fy: -800 }, { x: 4.5, fx: 0, fy: -500 }],
+            distribuidas: [{ x1: 3, x2: 6, q1: -200, q2: -200 }],
+            momentos: []
+        }
+    };
+
+    let ultimoModelo = null;
+    let ultimoResultado = null;
+    let mapaViga2D = null;
+
+    let scene, camera, renderer, controls, beamGroup;
+    let is3DReady = false;
+
+    function fmt3(v) {
+        if (Math.abs(v) < 1e-9) return '0.000';
+        return v.toFixed(3);
+    }
+
+    function cambiarTab(id, btn) {
+        ['tabDiagramas', 'tabInternas', 'tabMemoria'].forEach(t => {
+            document.getElementById(t).style.display = (t === id) ? 'block' : 'none';
+        });
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (ultimoModelo && ultimoResultado && ultimoResultado.valido) {
+            if (id === 'tabDiagramas') {
+                dibujarDiagrama('canvasCortante', ultimoModelo, ultimoResultado.puntos, 'V', `Cortante V(x) [${ultimoModelo.uFuerza}]`, '#4B1C71', 'rgba(75, 28, 113, 0.14)');
+                dibujarDiagrama('canvasMomento', ultimoModelo, ultimoResultado.puntos, 'M', `Momento Flector M(x) [${ultimoModelo.uFuerza}·${ultimoModelo.uLong}]`, '#F37021', 'rgba(243, 112, 33, 0.16)');
+            }
+            if (id === 'tabInternas') {
+                dibujarDCLCorte(ultimoModelo, ultimoResultado);
+            }
+        }
+    }
+
+    function actualizarUIApoyos() {
+        const tipo = document.getElementById('tipoApoyoViga').value;
+        document.getElementById('boxCoordenadasBiapoyada').style.display = (tipo === 'biapoyada') ? 'grid' : 'none';
+    }
+
+    function sincronizarCorteMax() {
+        const L = Math.max(0.1, parseFloat(document.getElementById('vigaL').value) || 6);
+        const sl = document.getElementById('sliderCorte');
+        const inp = document.getElementById('inputCorteX');
+        sl.max = L;
+        inp.max = L;
+        if (parseFloat(inp.value) > L) {
+            inp.value = (L / 2).toFixed(2);
+            sl.value = inp.value;
+        }
+    }
+
+    function syncCorteDesdeSlider() {
+        document.getElementById('inputCorteX').value = document.getElementById('sliderCorte').value;
+        actualizarTodo();
+    }
+
+    function syncCorteDesdeInput() {
+        const L = Math.max(0.1, parseFloat(document.getElementById('vigaL').value) || 6);
+        let val = parseFloat(document.getElementById('inputCorteX').value);
+        if (isNaN(val)) val = 0;
+        val = Math.max(0, Math.min(L, val));
+        document.getElementById('inputCorteX').value = val;
+        document.getElementById('sliderCorte').value = val;
+        actualizarTodo();
+    }
+
+    function irAPuntoNotable() {
+        const val = document.getElementById('selPuntoNotable').value;
+        if (val === '') return;
+        document.getElementById('inputCorteX').value = parseFloat(val).toFixed(3);
+        document.getElementById('sliderCorte').value = val;
+        actualizarTodo();
+    }
+
+    function actualizarMensajesVacios() {
+        const sets = [
+            { id: 'listaPuntuales', txt: 'Sin cargas puntuales.' },
+            { id: 'listaDistribuidas', txt: 'Sin cargas distribuidas.' },
+            { id: 'listaMomentos', txt: 'Sin momentos externos.' }
+        ];
+        sets.forEach(s => {
+            const cont = document.getElementById(s.id);
+            const hay = cont.querySelectorAll('.item-row').length > 0;
+            const msg = cont.querySelector('.empty-msg');
+            if (!hay && !msg) {
+                const d = document.createElement('div');
+                d.className = 'empty-msg';
+                d.textContent = s.txt;
+                cont.appendChild(d);
+            } else if (hay && msg) {
+                msg.remove();
+            }
+        });
+    }
+
+    function agregarPuntual(x = 2, fx = 0, fy = -10, refrescar = false) {
+        const cont = document.getElementById('listaPuntuales');
+        const div = document.createElement('div');
+        div.className = 'item-row orange-accent';
+        div.innerHTML = `
+            <div class="row-3">
+                <div><label>Posición x</label><input type="number" step="0.1" class="p-x" value="${x}" onchange="actualizarTodo()"></div>
+                <div><label>Fx (+Der)</label><input type="number" step="1" class="p-fx" value="${fx}" onchange="actualizarTodo()"></div>
+                <div><label>Fy (+Arr/-Aba)</label><input type="number" step="1" class="p-fy" value="${fy}" onchange="actualizarTodo()"></div>
+            </div>
+            <div style="text-align:right; margin-top:4px;">
+                <button type="button" class="btn btn-del" onclick="this.closest('.item-row').remove(); actualizarMensajesVacios(); actualizarTodo();">✕</button>
+            </div>
+        `;
+        cont.appendChild(div);
+        actualizarMensajesVacios();
+        if (refrescar) actualizarTodo();
+    }
+
+    function agregarDistribuida(x1 = 0, x2 = 3, q1 = -5, q2 = -5, refrescar = false) {
+        const cont = document.getElementById('listaDistribuidas');
+        const div = document.createElement('div');
+        div.className = 'item-row';
+        div.innerHTML = `
+            <div class="row-4">
+                <div><label>x1</label><input type="number" step="0.1" class="d-x1" value="${x1}" onchange="actualizarTodo()"></div>
+                <div><label>x2</label><input type="number" step="0.1" class="d-x2" value="${x2}" onchange="actualizarTodo()"></div>
+                <div><label>q1</label><input type="number" step="0.5" class="d-q1" value="${q1}" onchange="actualizarTodo()"></div>
+                <div><label>q2</label><input type="number" step="0.5" class="d-q2" value="${q2}" onchange="actualizarTodo()"></div>
+            </div>
+            <div style="text-align:right; margin-top:4px;">
+                <button type="button" class="btn btn-del" onclick="this.closest('.item-row').remove(); actualizarMensajesVacios(); actualizarTodo();">✕</button>
+            </div>
+        `;
+        cont.appendChild(div);
+        actualizarMensajesVacios();
+        if (refrescar) actualizarTodo();
+    }
+
+    function agregarMomento(x = 3, m = -10, refrescar = false) {
+        const cont = document.getElementById('listaMomentos');
+        const div = document.createElement('div');
+        div.className = 'item-row orange-accent';
+        div.innerHTML = `
+            <div class="row-2">
+                <div><label>Posición x</label><input type="number" step="0.1" class="m-x" value="${x}" onchange="actualizarTodo()"></div>
+                <div><label>Momento M (+↺ / -↻)</label><input type="number" step="1" class="m-val" value="${m}" onchange="actualizarTodo()"></div>
+            </div>
+            <div style="text-align:right; margin-top:4px;">
+                <button type="button" class="btn btn-del" onclick="this.closest('.item-row').remove(); actualizarMensajesVacios(); actualizarTodo();">✕</button>
+            </div>
+        `;
+        cont.appendChild(div);
+        actualizarMensajesVacios();
+        if (refrescar) actualizarTodo();
+    }
+
+    function cargarEjemplo() {
+        const key = document.getElementById('selectEjemplo').value;
+        const ej = EJEMPLOS_VIGA[key] || EJEMPLOS_VIGA.empotrada;
+
+        document.getElementById('vigaL').value = ej.L;
+        document.getElementById('uFuerza').value = ej.uFuerza;
+        document.getElementById('uLong').value = ej.uLong;
+        document.getElementById('tipoApoyoViga').value = ej.tipoApoyo;
+        document.getElementById('posXA').value = ej.xA;
+        document.getElementById('posXB').value = ej.xB;
+        document.getElementById('inputCorteX').value = ej.corteX;
+        document.getElementById('sliderCorte').value = ej.corteX;
+
+        actualizarUIApoyos();
+        sincronizarCorteMax();
+
+        document.getElementById('listaPuntuales').innerHTML = '';
+        document.getElementById('listaDistribuidas').innerHTML = '';
+        document.getElementById('listaMomentos').innerHTML = '';
+
+        ej.puntuales.forEach(p => agregarPuntual(p.x, p.fx, p.fy, false));
+        ej.distribuidas.forEach(d => agregarDistribuida(d.x1, d.x2, d.q1, d.q2, false));
+        ej.momentos.forEach(m => agregarMomento(m.x, m.m, false));
+
+        actualizarMensajesVacios();
+        actualizarTodo();
+    }
+
+    function leerModeloViga() {
+        const L = parseFloat(document.getElementById('vigaL').value) || 0;
+        const uFuerza = document.getElementById('uFuerza').value;
+        const uLong = document.getElementById('uLong').value;
+        const tipoApoyo = document.getElementById('tipoApoyoViga').value;
+        const xA = parseFloat(document.getElementById('posXA').value) || 0;
+        const xB = parseFloat(document.getElementById('posXB').value) || 0;
+        const corteX = Math.max(0, Math.min(L, parseFloat(document.getElementById('inputCorteX').value) || 0));
+        const ladoCorte = document.getElementById('ladoCorteViga').value || 'izq';
+
+        document.querySelectorAll('.lbl-uLong').forEach(el => el.textContent = uLong);
+
+        const puntuales = [];
+        document.querySelectorAll('#listaPuntuales .item-row').forEach(r => {
+            const x = parseFloat(r.querySelector('.p-x').value) || 0;
+            const fx = parseFloat(r.querySelector('.p-fx').value) || 0;
+            const fy = parseFloat(r.querySelector('.p-fy').value) || 0;
+            puntuales.push({ x, fx, fy });
+        });
+
+        const distribuidas = [];
+        document.querySelectorAll('#listaDistribuidas .item-row').forEach(r => {
+            let x1 = parseFloat(r.querySelector('.d-x1').value) || 0;
+            let x2 = parseFloat(r.querySelector('.d-x2').value) || 0;
+            let q1 = parseFloat(r.querySelector('.d-q1').value) || 0;
+            let q2 = parseFloat(r.querySelector('.d-q2').value) || 0;
+            if (x2 < x1) { [x1, x2] = [x2, x1]; [q1, q2] = [q2, q1]; }
+            if (Math.abs(x2 - x1) > 1e-9) distribuidas.push({ x1, x2, q1, q2 });
+        });
+
+        const momentos = [];
+        document.querySelectorAll('#listaMomentos .item-row').forEach(r => {
+            const x = parseFloat(r.querySelector('.m-x').value) || 0;
+            const m = parseFloat(r.querySelector('.m-val').value) || 0;
+            momentos.push({ x, m });
+        });
+
+        return { L, uFuerza, uLong, tipoApoyo, xA, xB, corteX, ladoCorte, puntuales, distribuidas, momentos };
+    }
+
+    function resultanteDistribuidaParcial(d, a, b) {
+        // Integral exacta de carga lineal q(x) desde a hasta b dentro de [d.x1, d.x2]
+        const xa = Math.max(d.x1, a);
+        const xb = Math.min(d.x2, b);
+        if (xb <= xa + 1e-11) return { F: 0, xBar: xa, qa: 0, qb: 0 };
+
+        const lenTot = d.x2 - d.x1;
+        const qa = d.q1 + ((d.q2 - d.q1) * (xa - d.x1)) / lenTot;
+        const qb = d.q1 + ((d.q2 - d.q1) * (xb - d.x1)) / lenTot;
+        const dx = xb - xa;
+        const F = 0.5 * (qa + qb) * dx;
+
+        let xBar = xa + dx / 2;
+        if (Math.abs(qa + qb) > 1e-11) {
+            xBar = xa + (dx / 3) * ((qa + 2 * qb) / (qa + qb));
+        }
+        return { F, xBar, qa, qb, xa, xb };
+    }
+
+    function resolverViga(m) {
+        if (m.L <= 0) return { valido: false, mensaje: 'La longitud L debe ser mayor que 0.' };
+
+        const fueraRango =
+            m.puntuales.some(p => p.x < -1e-6 || p.x > m.L + 1e-6) ||
+            m.distribuidas.some(d => d.x1 < -1e-6 || d.x2 > m.L + 1e-6) ||
+            m.momentos.some(mo => mo.x < -1e-6 || mo.x > m.L + 1e-6);
+
+        if (fueraRango) {
+            return { valido: false, mensaje: `Sistema inconsistente: existen cargas fuera del rango [0, ${m.L} ${m.uLong}].` };
+        }
+
+        if (m.tipoApoyo === 'biapoyada') {
+            if (m.xA < 0 || m.xA > m.L || m.xB < 0 || m.xB > m.L || Math.abs(m.xB - m.xA) < 1e-6) {
+                return { valido: false, mensaje: 'Sistema inconsistente: revisa las coordenadas xA y xB de los apoyos.' };
+            }
+        }
+
+        // Resultante externa total
+        let sumFxExt = 0, sumFyExt = 0, sumM0Ext = 0;
+        const desgloseCargas = [];
+
+        m.puntuales.forEach((p, idx) => {
+            sumFxExt += p.fx;
+            sumFyExt += p.fy;
+            sumM0Ext += p.x * p.fy;
+            if (Math.abs(p.fy) > 1e-9 || Math.abs(p.fx) > 1e-9) {
+                desgloseCargas.push(`Puntual P${idx + 1} en x=${fmt3(p.x)}: Fx=${fmt3(p.fx)}, Fy=${fmt3(p.fy)}`);
+            }
+        });
+
+        m.distribuidas.forEach((d, idx) => {
+            const resD = resultanteDistribuidaParcial(d, d.x1, d.x2);
+            sumFyExt += resD.F;
+            sumM0Ext += resD.xBar * resD.F;
+            desgloseCargas.push(`Distribuida q${idx + 1} [${fmt3(d.x1)}, ${fmt3(d.x2)}]: R=${fmt3(resD.F)} ${m.uFuerza} en x̄=${fmt3(resD.xBar)} ${m.uLong}`);
+        });
+
+        m.momentos.forEach((mo, idx) => {
+            sumM0Ext += mo.m;
+            if (Math.abs(mo.m) > 1e-9) {
+                desgloseCargas.push(`Momento M${idx + 1} en x=${fmt3(mo.x)}: M=${fmt3(mo.m)} ${m.uFuerza}·${m.uLong}`);
+            }
+        });
+
+        const reacciones = [];
+        let memoriaReacHTML = '';
+
+        if (m.tipoApoyo === 'empotrado_izq') {
+            const Rx = -sumFxExt;
+            const Ry = -sumFyExt;
+            const Me = -sumM0Ext;
+            reacciones.push({ label: 'R_Ax', x: 0, fx: Rx, fy: 0, m: 0, desc: 'Empotramiento Izq. (Horizontal)' });
+            reacciones.push({ label: 'R_Ay', x: 0, fx: 0, fy: Ry, m: 0, desc: 'Empotramiento Izq. (Vertical)' });
+            reacciones.push({ label: 'M_A', x: 0, fx: 0, fy: 0, m: Me, desc: 'Momento de Empotramiento en x=0' });
+
+            memoriaReacHTML = `
+                <b>1. Equilibrio Global — Empotramiento en x = 0:</b><br>
+                • ∑Fx = 0 → R_Ax + (${fmt3(sumFxExt)}) = 0 ⇒ <b>R_Ax = ${fmt3(Rx)} ${m.uFuerza}</b><br>
+                • ∑Fy = 0 → R_Ay + (${fmt3(sumFyExt)}) = 0 ⇒ <b>R_Ay = ${fmt3(Ry)} ${m.uFuerza}</b><br>
+                • ∑M<sub>A(x=0)</sub> = 0 → M_A + (${fmt3(sumM0Ext)}) = 0 ⇒ <b>M_A = ${fmt3(Me)} ${m.uFuerza}·${m.uLong}</b>
+            `;
+        } else if (m.tipoApoyo === 'empotrado_der') {
+            const Rx = -sumFxExt;
+            const Ry = -sumFyExt;
+            // Momento respecto a x = L: sumM_L_ext = sumM0Ext - L * sumFyExt
+            const sumMLExt = sumM0Ext - m.L * sumFyExt;
+            const Me = -sumMLExt;
+            reacciones.push({ label: 'R_Bx', x: m.L, fx: Rx, fy: 0, m: 0, desc: 'Empotramiento Der. (Horizontal)' });
+            reacciones.push({ label: 'R_By', x: m.L, fx: 0, fy: Ry, m: 0, desc: 'Empotramiento Der. (Vertical)' });
+            reacciones.push({ label: 'M_B', x: m.L, fx: 0, fy: 0, m: Me, desc: `Momento de Empotramiento en x=${m.L}` });
+
+            memoriaReacHTML = `
+                <b>1. Equilibrio Global — Empotramiento en x = ${fmt3(m.L)}:</b><br>
+                • ∑Fx = 0 → R_Bx + (${fmt3(sumFxExt)}) = 0 ⇒ <b>R_Bx = ${fmt3(Rx)} ${m.uFuerza}</b><br>
+                • ∑Fy = 0 → R_By + (${fmt3(sumFyExt)}) = 0 ⇒ <b>R_By = ${fmt3(Ry)} ${m.uFuerza}</b><br>
+                • ∑M<sub>B(x=${fmt3(m.L)})</sub> = 0 → M_B + (${fmt3(sumMLExt)}) = 0 ⇒ <b>M_B = ${fmt3(Me)} ${m.uFuerza}·${m.uLong}</b>
+            `;
+        } else {
+            // Biapoyada: apoyo fijo en xA, rodillo en xB
+            const RAx = -sumFxExt;
+            const sumMAExt = sumM0Ext - m.xA * sumFyExt;
+            const RBy = -sumMAExt / (m.xB - m.xA);
+            const RAy = -sumFyExt - RBy;
+
+            reacciones.push({ label: 'R_Ax', x: m.xA, fx: RAx, fy: 0, m: 0, desc: `Apoyo Fijo en x=${fmt3(m.xA)} (Horiz.)` });
+            reacciones.push({ label: 'R_Ay', x: m.xA, fx: 0, fy: RAy, m: 0, desc: `Apoyo Fijo en x=${fmt3(m.xA)} (Vert.)` });
+            reacciones.push({ label: 'R_By', x: m.xB, fx: 0, fy: RBy, m: 0, desc: `Rodillo en x=${fmt3(m.xB)} (Vert.)` });
+
+            memoriaReacHTML = `
+                <b>1. Equilibrio Global — Viga Biapoyada (xA = ${fmt3(m.xA)}, xB = ${fmt3(m.xB)}):</b><br>
+                • ∑Fx = 0 → R_Ax + (${fmt3(sumFxExt)}) = 0 ⇒ <b>R_Ax = ${fmt3(RAx)} ${m.uFuerza}</b><br>
+                • ∑M<sub>A(x=${fmt3(m.xA)})</sub> = 0 → R_By·(${fmt3(m.xB - m.xA)}) + (${fmt3(sumMAExt)}) = 0 ⇒ <b>R_By = ${fmt3(RBy)} ${m.uFuerza}</b><br>
+                • ∑Fy = 0 → R_Ay + R_By + (${fmt3(sumFyExt)}) = 0 ⇒ <b>R_Ay = ${fmt3(RAy)} ${m.uFuerza}</b>
+            `;
+        }
+
+        // Función exacta de fuerzas internas N(x), V(x), M(x) en cualquier coordenada xc (por izquierda, incluyendo saltos justo antes/después)
+        function evaluarEnX(xc, incluirEnPunto = true) {
+            let N = 0, V = 0, M = 0;
+
+            reacciones.forEach(r => {
+                const cond = incluirEnPunto ? (r.x <= xc + 1e-10) : (r.x < xc - 1e-10);
+                if (cond) {
+                    N -= r.fx;
+                    V += r.fy;
+                    M += r.fy * (xc - r.x) - r.m;
+                }
+            });
+
+            m.puntuales.forEach(p => {
+                const cond = incluirEnPunto ? (p.x <= xc + 1e-10) : (p.x < xc - 1e-10);
+                if (cond) {
+                    N -= p.fx;
+                    V += p.fy;
+                    M += p.fy * (xc - p.x);
+                }
+            });
+
+            m.distribuidas.forEach(d => {
+                if (xc > d.x1 + 1e-10) {
+                    const resD = resultanteDistribuidaParcial(d, d.x1, xc);
+                    V += resD.F;
+                    M += resD.F * (xc - resD.xBar);
+                }
+            });
+
+            m.momentos.forEach(mo => {
+                const cond = incluirEnPunto ? (mo.x <= xc + 1e-10) : (mo.x < xc - 1e-10);
+                if (cond) {
+                    M -= mo.m;
+                }
+            });
+
+            if (Math.abs(N) < 1e-9) N = 0;
+            if (Math.abs(V) < 1e-9) V = 0;
+            if (Math.abs(M) < 1e-9) M = 0;
+            return { x: xc, N, V, M };
+        }
+
+        // Puntos críticos y muestreo fino
+        const setX = new Set([0, m.L, m.corteX]);
+        reacciones.forEach(r => setX.add(r.x));
+        m.puntuales.forEach(p => setX.add(p.x));
+        m.distribuidas.forEach(d => { setX.add(d.x1); setX.add(d.x2); });
+        m.momentos.forEach(mo => setX.add(mo.x));
+
+        const numMuestras = 300;
+        for (let i = 0; i <= numMuestras; i++) {
+            setX.add((m.L * i) / numMuestras);
+        }
+
+        const xsOrdenados = [...setX].filter(x => x >= 0 && x <= m.L).sort((a, b) => a - b);
+        const puntos = [];
+        xsOrdenados.forEach(x => {
+            const pAntes = evaluarEnX(x, false);
+            const pDespues = evaluarEnX(x, true);
+            if (Math.abs(pAntes.V - pDespues.V) > 1e-7 || Math.abs(pAntes.M - pDespues.M) > 1e-7) {
+                puntos.push({ ...pAntes, salto: 'Antes' });
+                puntos.push({ ...pDespues, salto: 'Después' });
+            } else {
+                puntos.push({ ...pDespues, salto: '' });
+            }
+        });
+
+        // Máximos y mínimos
+        let vMax = puntos[0], vMin = puntos[0], mMax = puntos[0], mMin = puntos[0];
+        puntos.forEach(pt => {
+            if (pt.V > vMax.V) vMax = pt;
+            if (pt.V < vMin.V) vMin = pt;
+            if (pt.M > mMax.M) mMax = pt;
+            if (pt.M < mMin.M) mMin = pt;
+        });
+
+        // Puntos notables para tabla y selector de corte
+        const xsNotables = [...new Set([
+            0, m.L,
+            ...reacciones.map(r => r.x),
+            ...m.puntuales.map(p => p.x),
+            ...m.distribuidas.flatMap(d => [d.x1, d.x2]),
+            ...m.momentos.map(mo => mo.x),
+            vMax.x, vMin.x, mMax.x, mMin.x
+        ])].sort((a, b) => a - b);
+
+        const filasNotables = [];
+        xsNotables.forEach(x => {
+            const a = evaluarEnX(x, false);
+            const d = evaluarEnX(x, true);
+            if (Math.abs(a.V - d.V) > 1e-6 || Math.abs(a.M - d.M) > 1e-6) {
+                filasNotables.push({ x, tag: 'Izq. (-)', N: a.N, V: a.V, M: a.M });
+                filasNotables.push({ x, tag: 'Der. (+)', N: d.N, V: d.V, M: d.M });
+            } else {
+                filasNotables.push({ x, tag: 'Continuo', N: d.N, V: d.V, M: d.M });
+            }
+        });
+
+        // Análisis detallado de fuerzas internas en el corte xc
+        const corteDetalle = analizarCorteEnX(m, reacciones, evaluarEnX(m.corteX, true));
+
+        return {
+            valido: true,
+            reacciones,
+            desgloseCargas,
+            memoriaReacHTML,
+            puntos,
+            filasNotables,
+            vMax, vMin, mMax, mMin,
+            corteDetalle
+        };
+    }
+
+    function analizarCorteEnX(m, reacciones, estadoEnCorte) {
+        const xc = m.corteX;
+        const esIzq = (m.ladoCorte === 'izq');
+        const fuerzasActivas = [];
+        const momentosActivos = [];
+
+        if (esIzq) {
+            // Tramo Izquierdo: 0 <= x <= xc
+            reacciones.filter(r => r.x <= xc + 1e-9).forEach(r => {
+                if (Math.abs(r.fx) > 1e-9 || Math.abs(r.fy) > 1e-9) {
+                    fuerzasActivas.push({ nombre: r.label, x: r.x, fx: r.fx, fy: r.fy, color: '#4B1C71' });
+                }
+                if (Math.abs(r.m) > 1e-9) {
+                    momentosActivos.push({ nombre: r.label, x: r.x, m: r.m });
+                }
+            });
+            m.puntuales.filter(p => p.x <= xc + 1e-9).forEach((p, idx) => {
+                if (Math.abs(p.fx) > 1e-9 || Math.abs(p.fy) > 1e-9) {
+                    fuerzasActivas.push({ nombre: `P${idx + 1}`, x: p.x, fx: p.fx, fy: p.fy, color: '#DC2626' });
+                }
+            });
+            m.distribuidas.forEach((d, idx) => {
+                if (xc > d.x1 + 1e-9) {
+                    const resD = resultanteDistribuidaParcial(d, d.x1, xc);
+                    if (Math.abs(resD.F) > 1e-9) {
+                        fuerzasActivas.push({
+                            nombre: `R_q${idx + 1} [${fmt3(resD.xa)}..${fmt3(resD.xb)}]`,
+                            x: resD.xBar, fx: 0, fy: resD.F, color: '#EA580C'
+                        });
+                    }
+                }
+            });
+            m.momentos.filter(mo => mo.x <= xc + 1e-9).forEach((mo, idx) => {
+                if (Math.abs(mo.m) > 1e-9) {
+                    momentosActivos.push({ nombre: `M${idx + 1}`, x: mo.x, m: mo.m });
+                }
+            });
+        } else {
+            // Tramo Derecho: xc <= x <= L (excluye cargas aplicadas exactamente antes del corte para que converja exactamente)
+            reacciones.filter(r => r.x > xc + 1e-9).forEach(r => {
+                if (Math.abs(r.fx) > 1e-9 || Math.abs(r.fy) > 1e-9) {
+                    fuerzasActivas.push({ nombre: r.label, x: r.x, fx: r.fx, fy: r.fy, color: '#4B1C71' });
+                }
+                if (Math.abs(r.m) > 1e-9) {
+                    momentosActivos.push({ nombre: r.label, x: r.x, m: r.m });
+                }
+            });
+            m.puntuales.filter(p => p.x > xc + 1e-9).forEach((p, idx) => {
+                if (Math.abs(p.fx) > 1e-9 || Math.abs(p.fy) > 1e-9) {
+                    fuerzasActivas.push({ nombre: `P${idx + 1}`, x: p.x, fx: p.fx, fy: p.fy, color: '#DC2626' });
+                }
+            });
+            m.distribuidas.forEach((d, idx) => {
+                if (d.x2 > xc + 1e-9) {
+                    const resD = resultanteDistribuidaParcial(d, xc, d.x2);
+                    if (Math.abs(resD.F) > 1e-9) {
+                        fuerzasActivas.push({
+                            nombre: `R_q${idx + 1} [${fmt3(resD.xa)}..${fmt3(resD.xb)}]`,
+                            x: resD.xBar, fx: 0, fy: resD.F, color: '#EA580C'
+                        });
+                    }
+                }
+            });
+            m.momentos.filter(mo => mo.x > xc + 1e-9).forEach((mo, idx) => {
+                if (Math.abs(mo.m) > 1e-9) {
+                    momentosActivos.push({ nombre: `M${idx + 1}`, x: mo.x, m: mo.m });
+                }
+            });
+        }
+
+        // Ecuaciones de equilibrio en el corte (convención estándar de Resistencia de Materiales)
+        // Izquierda: N (+→), V (+↓), M (+↺)
+        // Derecha:   N (+←), V (+↑), M (+↻)
+        const eqFx = [];
+        const eqFy = [];
+        const eqM = [];
+
+        fuerzasActivas.forEach(f => {
+            if (Math.abs(f.fx) > 1e-9) {
+                eqFx.push(`${f.fx >= 0 ? '+' : ''}${fmt3(f.fx)} (${f.nombre})`);
+            }
+            if (Math.abs(f.fy) > 1e-9) {
+                eqFy.push(`${f.fy >= 0 ? '+' : ''}${fmt3(f.fy)} (${f.nombre})`);
+                // Momento respecto al punto de corte xc: Mz = (x_f - xc) * fy
+                const brazo = f.x - xc;
+                const mz = brazo * f.fy;
+                if (Math.abs(mz) > 1e-9) {
+                    eqM.push(`(${fmt3(f.fy)})·(${fmt3(brazo)}) [${f.nombre}]`);
+                }
+            }
+        });
+
+        momentosActivos.forEach(mo => {
+            eqM.push(`${mo.m >= 0 ? '+' : ''}${fmt3(mo.m)} (${mo.nombre})`);
+        });
+
+        return {
+            xc,
+            esIzq,
+            ladoTitulo: esIzq ? `Tramo Izquierdo (0 ≤ x ≤ ${fmt3(xc)} ${m.uLong})` : `Tramo Derecho (${fmt3(xc)} ≤ x ≤ ${fmt3(m.L)} ${m.uLong})`,
+            N: estadoEnCorte.N,
+            V: estadoEnCorte.V,
+            M: estadoEnCorte.M,
+            fuerzasActivas,
+            momentosActivos,
+            eqFxStr: eqFx.join(' ') || '0',
+            eqFyStr: eqFy.join(' ') || '0',
+            eqMStr: eqM.join(' ') || '0'
+        };
+    }
+
+    function dibujarFlecha(ctx, x1, y1, x2, y2, color) {
+        const ang = Math.atan2(y2 - y1, x2 - x1);
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - 8 * Math.cos(ang - 0.38), y2 - 8 * Math.sin(ang - 0.38));
+        ctx.lineTo(x2 - 8 * Math.cos(ang + 0.38), y2 - 8 * Math.sin(ang + 0.38));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function dibujarViga2D(m, res) {
+        const canvas = document.getElementById('canvasViga2D');
+        const ctx = canvas.getContext('2d');
+        const dpr = window.devicePixelRatio || 2;
+        const rect = canvas.getBoundingClientRect();
+        const W = rect.width || 620;
+        const H = 270;
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, W, H);
+
+        if (m.L <= 0) return;
+
+        const padL = 65, padR = 65;
+        const beamY = 148;
+        const beamW = W - padL - padR;
+        const toX = (x) => padL + (x / m.L) * beamW;
+        mapaViga2D = { toX, padL, padR, beamW, L: m.L };
+
+        // Cargas distribuidas
+        m.distribuidas.forEach(d => {
+            const x1 = toX(d.x1), x2 = toX(d.x2);
+            const maxQ = Math.max(Math.abs(d.q1), Math.abs(d.q2), 1);
+            const h1 = (Math.abs(d.q1) / maxQ) * 42;
+            const h2 = (Math.abs(d.q2) / maxQ) * 42;
+            const s1 = d.q1 <= 0 ? -1 : 1;
+            const s2 = d.q2 <= 0 ? -1 : 1;
+
+            ctx.save();
+            ctx.fillStyle = 'rgba(243, 112, 33, 0.16)';
+            ctx.strokeStyle = '#EA580C';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(x1, beamY);
+            ctx.lineTo(x1, beamY + s1 * h1);
+            ctx.lineTo(x2, beamY + s2 * h2);
+            ctx.lineTo(x2, beamY);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            const pasos = Math.max(3, Math.round((x2 - x1) / 26));
+            for (let i = 0; i <= pasos; i++) {
+                const t = i / pasos;
+                const px = x1 + t * (x2 - x1);
+                const qVal = d.q1 + t * (d.q2 - d.q1);
+                const h = (Math.abs(qVal) / maxQ) * 42;
+                if (h > 4) {
+                    const dir = qVal <= 0 ? 1 : -1;
+                    dibujarFlecha(ctx, px, beamY - dir * h, px, beamY - dir * 6, '#EA580C');
+                }
+            }
+            ctx.fillStyle = '#9A3412';
+            ctx.font = 'bold 10.5px Segoe UI';
+            ctx.textAlign = 'center';
+            ctx.fillText(`q: ${d.q1}→${d.q2} ${m.uFuerza}/${m.uLong}`, (x1 + x2) / 2, beamY - 50);
+            ctx.restore();
+        });
+
+        // Cuerpo de la viga
+        ctx.fillStyle = '#4B1C71';
+        ctx.fillRect(padL, beamY - 6, beamW, 12);
+
+        // Apoyos
+        if (m.tipoApoyo === 'empotrado_izq') {
+            ctx.fillStyle = '#2B0D44';
+            ctx.fillRect(padL - 14, beamY - 34, 14, 68);
+        } else if (m.tipoApoyo === 'empotrado_der') {
+            ctx.fillStyle = '#2B0D44';
+            ctx.fillRect(padL + beamW, beamY - 34, 14, 68);
+        } else {
+            // Fijo en xA
+            const pxA = toX(m.xA);
+            ctx.fillStyle = '#4B1C71';
+            ctx.beginPath();
+            ctx.moveTo(pxA, beamY + 6);
+            ctx.lineTo(pxA - 11, beamY + 24);
+            ctx.lineTo(pxA + 11, beamY + 24);
+            ctx.closePath();
+            ctx.fill();
+
+            // Rodillo en xB
+            const pxB = toX(m.xB);
+            ctx.fillStyle = '#F37021';
+            ctx.beginPath();
+            ctx.moveTo(pxB, beamY + 6);
+            ctx.lineTo(pxB - 10, beamY + 20);
+            ctx.lineTo(pxB + 10, beamY + 20);
+            ctx.closePath();
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(pxB - 5, beamY + 24, 3.5, 0, Math.PI * 2);
+            ctx.arc(pxB + 5, beamY + 24, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Cargas puntuales
+        m.puntuales.forEach(p => {
+            const px = toX(p.x);
+            if (Math.abs(p.fy) > 1e-9) {
+                const dir = p.fy < 0 ? 1 : -1;
+                dibujarFlecha(ctx, px, beamY - dir * 56, px, beamY - dir * 8, '#DC2626');
+                ctx.fillStyle = '#B91C1C';
+                ctx.font = 'bold 11px Segoe UI';
+                ctx.textAlign = 'center';
+                ctx.fillText(`${Math.abs(p.fy)} ${m.uFuerza}`, px, beamY - dir * 62);
+            }
+            if (Math.abs(p.fx) > 1e-9) {
+                const dirX = p.fx > 0 ? 1 : -1;
+                dibujarFlecha(ctx, px - dirX * 42, beamY, px - dirX * 8, beamY, '#DC2626');
+            }
+        });
+
+        // Momentos puntuales
+        m.momentos.forEach(mo => {
+            if (Math.abs(mo.m) < 1e-9) return;
+            const px = toX(mo.x);
+            ctx.save();
+            ctx.strokeStyle = '#0D9488';
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.arc(px, beamY, 18, -Math.PI * 0.75, Math.PI * 0.75);
+            ctx.stroke();
+            ctx.fillStyle = '#0F766E';
+            ctx.font = 'bold 10.5px Segoe UI';
+            ctx.textAlign = 'center';
+            ctx.fillText(`M=${mo.m}`, px, beamY + 34);
+            ctx.restore();
+        });
+
+        // Línea de corte xc
+        const pxCorte = toX(m.corteX);
+        ctx.save();
+        ctx.strokeStyle = '#DC2626';
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(pxCorte, 22);
+        ctx.lineTo(pxCorte, H - 24);
+        ctx.stroke();
+        ctx.fillStyle = '#DC2626';
+        ctx.font = 'bold 11px Segoe UI';
+        ctx.textAlign = 'center';
+        ctx.fillText(`Corte x_c = ${fmt3(m.corteX)} ${m.uLong}`, pxCorte, 16);
+        ctx.restore();
+
+        // Eje de cotas inferior
+        ctx.fillStyle = '#5C4970';
+        ctx.font = 'bold 10.5px Segoe UI';
+        ctx.textAlign = 'center';
+        ctx.fillText(`0`, padL, H - 8);
+        ctx.fillText(`L = ${m.L} ${m.uLong}`, padL + beamW, H - 8);
+    }
+
+    function dibujarDiagrama(canvasId, m, puntos, campo, titulo, strokeColor, fillColor) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas || !puntos || puntos.length === 0) return;
+        const ctx = canvas.getContext('2d');
+        const dpr = window.devicePixelRatio || 2;
+        const rect = canvas.getBoundingClientRect();
+        const W = rect.width || 820;
+        const H = 250;
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, W, H);
+
+        const padL = 68, padR = 35, padT = 32, padB = 34;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        const vals = puntos.map(p => p[campo]);
+        const maxVal = Math.max(0.001, ...vals);
+        const minVal = Math.min(-0.001, ...vals);
+        const spanV = Math.max(1e-4, maxVal - minVal);
+
+        const toX = (x) => padL + (x / m.L) * plotW;
+        const toY = (v) => padT + ((maxVal - v) / spanV) * plotH;
+        const yZero = toY(0);
+
+        // Eje cero
+        ctx.strokeStyle = '#94A3B8';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(padL, yZero);
+        ctx.lineTo(padL + plotW, yZero);
+        ctx.stroke();
+
+        // Área y curva
+        ctx.save();
+        ctx.fillStyle = fillColor;
+        ctx.beginPath();
+        ctx.moveTo(toX(puntos[0].x), yZero);
+        puntos.forEach(p => ctx.lineTo(toX(p.x), toY(p[campo])));
+        ctx.lineTo(toX(puntos[puntos.length - 1].x), yZero);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        puntos.forEach((p, i) => {
+            if (i === 0) ctx.moveTo(toX(p.x), toY(p[campo]));
+            else ctx.lineTo(toX(p.x), toY(p[campo]));
+        });
+        ctx.stroke();
+        ctx.restore();
+
+        // Marcador de corte xc
+        const pxC = toX(m.corteX);
+        ctx.save();
+        ctx.strokeStyle = '#DC2626';
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(pxC, padT);
+        ctx.lineTo(pxC, padT + plotH);
+        ctx.stroke();
+        ctx.restore();
+
+        // Título y etiquetas eje Y
+        ctx.fillStyle = '#200A33';
+        ctx.font = 'bold 12px Segoe UI';
+        ctx.textAlign = 'left';
+        ctx.fillText(titulo, padL, 18);
+
+        ctx.fillStyle = '#5C4970';
+        ctx.font = 'bold 10.5px Segoe UI';
+        ctx.textAlign = 'right';
+        ctx.fillText(fmt3(maxVal), padL - 8, padT + 8);
+        ctx.fillText('0.000', padL - 8, yZero + 4);
+        ctx.fillText(fmt3(minVal), padL - 8, padT + plotH);
+    }
+
+    function dibujarDCLCorte(m, res) {
+        const canvas = document.getElementById('canvasCorteDCL');
+        if (!canvas || !res || !res.valido) return;
+        const c = res.corteDetalle;
+        const ctx = canvas.getContext('2d');
+        const dpr = window.devicePixelRatio || 2;
+        const rect = canvas.getBoundingClientRect();
+        const W = rect.width || 460;
+        const H = 260;
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, W, H);
+
+        const xStart = c.esIzq ? 0 : c.xc;
+        const xEnd = c.esIzq ? c.xc : m.L;
+        const segLen = Math.max(0.05, xEnd - xStart);
+
+        const padL = 70, padR = 95, beamY = 135;
+        const drawW = W - padL - padR;
+        const toX = (x) => padL + ((x - xStart) / segLen) * drawW;
+
+        // Tramo de viga cortado
+        ctx.fillStyle = '#4B1C71';
+        ctx.fillRect(padL, beamY - 7, drawW, 14);
+
+        // Línea de corte
+        const xCut = c.esIzq ? padL + drawW : padL;
+        ctx.save();
+        ctx.strokeStyle = '#DC2626';
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(xCut, beamY - 52);
+        ctx.lineTo(xCut, beamY + 52);
+        ctx.stroke();
+        ctx.restore();
+
+        // Fuerzas activas en el tramo
+        c.fuerzasActivas.forEach(f => {
+            const px = toX(f.x);
+            if (Math.abs(f.fy) > 1e-9) {
+                const dir = f.fy < 0 ? 1 : -1;
+                dibujarFlecha(ctx, px, beamY - dir * 48, px, beamY - dir * 9, f.color);
+                ctx.fillStyle = f.color;
+                ctx.font = 'bold 10.5px Segoe UI';
+                ctx.textAlign = 'center';
+                ctx.fillText(`${f.nombre}: ${fmt3(f.fy)}`, px, beamY - dir * 54);
+            }
+            if (Math.abs(f.fx) > 1e-9) {
+                const dirX = f.fx > 0 ? 1 : -1;
+                dibujarFlecha(ctx, px - dirX * 36, beamY, px - dirX * 8, beamY, f.color);
+            }
+        });
+
+        // Vectores internos en el corte (N, V, M según convención positiva)
+        if (c.esIzq) {
+            // Derecha (+N), Abajo (+V), Antihorario (+M)
+            dibujarFlecha(ctx, xCut + 4, beamY, xCut + 42, beamY, '#0284C7');
+            dibujarFlecha(ctx, xCut + 8, beamY + 6, xCut + 8, beamY + 46, '#7C3AED');
+            ctx.fillStyle = '#0284C7';
+            ctx.font = 'bold 11px Segoe UI';
+            ctx.textAlign = 'left';
+            ctx.fillText(`N = ${fmt3(c.N)}`, xCut + 46, beamY + 4);
+            ctx.fillStyle = '#7C3AED';
+            ctx.fillText(`V = ${fmt3(c.V)}`, xCut + 15, beamY + 42);
+            ctx.fillStyle = '#EA580C';
+            ctx.fillText(`M = ${fmt3(c.M)} ↺`, xCut + 15, beamY - 24);
+        } else {
+            // Izquierda (+N), Arriba (+V), Horario (+M)
+            dibujarFlecha(ctx, xCut - 4, beamY, xCut - 42, beamY, '#0284C7');
+            dibujarFlecha(ctx, xCut - 8, beamY - 6, xCut - 8, beamY - 46, '#7C3AED');
+            ctx.fillStyle = '#0284C7';
+            ctx.font = 'bold 11px Segoe UI';
+            ctx.textAlign = 'right';
+            ctx.fillText(`N = ${fmt3(c.N)}`, xCut - 46, beamY + 4);
+            ctx.fillStyle = '#7C3AED';
+            ctx.fillText(`V = ${fmt3(c.V)}`, xCut - 15, beamY - 36);
+            ctx.fillStyle = '#EA580C';
+            ctx.fillText(`M = ${fmt3(c.M)} ↻`, xCut - 15, beamY + 32);
+        }
+
+        ctx.fillStyle = '#200A33';
+        ctx.font = 'bold 11.5px Segoe UI';
+        ctx.textAlign = 'center';
+        ctx.fillText(`DCL — ${c.ladoTitulo}`, W / 2, 18);
+    }
+
+    function init3D() {
+        const cont = document.getElementById('container3D');
+        const W = cont.clientWidth || 480;
+        const H = cont.clientHeight || 270;
+
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(40, W / H, 0.1, 1000);
+        camera.position.set(0, 2.2, 7.6);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(W, H);
+        renderer.setPixelRatio(window.devicePixelRatio || 2);
+        cont.appendChild(renderer.domElement);
+
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.07;
+
+        scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+        const d1 = new THREE.DirectionalLight(0xffffff, 0.85);
+        d1.position.set(5, 10, 7);
+        scene.add(d1);
+
+        const grid = new THREE.GridHelper(12, 12, 0x9b7bb8, 0xd6bfeb);
+        grid.position.y = -1.6;
+        scene.add(grid);
+
+        beamGroup = new THREE.Group();
+        scene.add(beamGroup);
+        is3DReady = true;
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+    }
+
+    function resetCamara3D() {
+        if (!camera || !controls) return;
+        camera.position.set(0, 2.2, 7.6);
+        controls.target.set(0, 0, 0);
+        controls.update();
+    }
+
+    function vistaFrontal3D() {
+        if (!camera || !controls) return;
+        camera.position.set(0, 0, 8.2);
+        controls.target.set(0, 0, 0);
+        controls.update();
+    }
+
+    function renderizar3D(m) {
+        if (!is3DReady) init3D();
+        while (beamGroup.children.length > 0) beamGroup.remove(beamGroup.children[0]);
+        if (m.L <= 0) return;
+
+        const len3D = 5.4;
+        const toX3 = (x) => ((x / m.L) - 0.5) * len3D;
+
+        // Viga principal
+        const vigaMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(len3D, 0.24, 0.28),
+            new THREE.MeshStandardMaterial({ color: 0x4B1C71, metalness: 0.4, roughness: 0.35 })
+        );
+        beamGroup.add(vigaMesh);
+
+        // Apoyos 3D
+        if (m.tipoApoyo === 'empotrado_izq' || m.tipoApoyo === 'empotrado_der') {
+            const xWall = (m.tipoApoyo === 'empotrado_izq') ? -len3D / 2 - 0.14 : len3D / 2 + 0.14;
+            const muro = new THREE.Mesh(
+                new THREE.BoxGeometry(0.28, 1.35, 0.9),
+                new THREE.MeshStandardMaterial({ color: 0x2B0D44, metalness: 0.3, roughness: 0.5 })
+            );
+            muro.position.x = xWall;
+            beamGroup.add(muro);
+        } else {
+            const cA = new THREE.Mesh(
+                new THREE.ConeGeometry(0.22, 0.36, 4),
+                new THREE.MeshStandardMaterial({ color: 0x4B1C71 })
+            );
+            cA.position.set(toX3(m.xA), -0.30, 0);
+            const cB = new THREE.Mesh(
+                new THREE.ConeGeometry(0.20, 0.34, 4),
+                new THREE.MeshStandardMaterial({ color: 0xF37021 })
+            );
+            cB.position.set(toX3(m.xB), -0.29, 0);
+            beamGroup.add(cA, cB);
+        }
+
+        // Plano de corte naranja en xc
+        const planoCorte = new THREE.Mesh(
+            new THREE.BoxGeometry(0.03, 0.95, 0.78),
+            new THREE.MeshStandardMaterial({ color: 0xF37021, transparent: true, opacity: 0.72 })
+        );
+        planoCorte.position.x = toX3(m.corteX);
+        beamGroup.add(planoCorte);
+
+        // Cargas puntuales en 3D
+        m.puntuales.forEach(p => {
+            if (Math.abs(p.fy) > 1e-9) {
+                const g = new THREE.Group();
+                const mat = new THREE.MeshStandardMaterial({ color: 0xDC2626 });
+                const cil = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.45, 10), mat);
+                cil.position.y = 0.40;
+                const cono = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.18, 12), mat);
+                cono.rotation.x = Math.PI;
+                cono.position.y = 0.16;
+                g.add(cil, cono);
+                g.position.set(toX3(p.x), 0.12, 0);
+                if (p.fy > 0) { g.rotation.z = Math.PI; g.position.y = -0.12; }
+                beamGroup.add(g);
+            }
+        });
+    }
+
+    function actualizarTodo() {
+        const m = leerModeloViga();
+        const res = resolverViga(m);
+        ultimoModelo = m;
+        ultimoResultado = res;
+
+        dibujarViga2D(m, res);
+        renderizar3D(m);
+
+        const aviso = document.getElementById('avisoEstado');
+        if (!res.valido) {
+            aviso.style.display = 'inline-block';
+            aviso.textContent = res.mensaje;
+            document.getElementById('panelKPIs').innerHTML = '';
+            document.getElementById('tablaPuntosCriticos').innerHTML = '';
+            document.getElementById('resultadoFuerzasInternas').innerHTML = '';
+            document.getElementById('memoriaPasoAPaso').innerHTML = '';
+            return;
+        }
+        aviso.style.display = 'none';
+
+        // KPIs principales
+        const c = res.corteDetalle;
+        document.getElementById('panelKPIs').innerHTML = `
+            <div class="kpi-card">
+                <small>Cortante Máximo |V|</small>
+                <div class="val">${fmt3(Math.max(Math.abs(res.vMax.V), Math.abs(res.vMin.V)))} ${m.uFuerza}</div>
+                <div class="sub">Max: ${fmt3(res.vMax.V)} • Min: ${fmt3(res.vMin.V)}</div>
+            </div>
+            <div class="kpi-card orange">
+                <small>Momento Flector Máximo |M|</small>
+                <div class="val">${fmt3(Math.max(Math.abs(res.mMax.M), Math.abs(res.mMin.M)))} ${m.uFuerza}·${m.uLong}</div>
+                <div class="sub">Max: ${fmt3(res.mMax.M)} • Min: ${fmt3(res.mMin.M)}</div>
+            </div>
+            <div class="kpi-card">
+                <small>Cortante en Corte V(x<sub>c</sub>=${fmt3(c.xc)})</small>
+                <div class="val">${fmt3(c.V)} ${m.uFuerza}</div>
+                <div class="sub">Axial N(x<sub>c</sub>): ${fmt3(c.N)} ${m.uFuerza}</div>
+            </div>
+            <div class="kpi-card orange">
+                <small>Momento en Corte M(x<sub>c</sub>=${fmt3(c.xc)})</small>
+                <div class="val">${fmt3(c.M)} ${m.uFuerza}·${m.uLong}</div>
+                <div class="sub">${c.esIzq ? 'Tramo Izquierdo' : 'Tramo Derecho'}</div>
+            </div>
+        `;
+
+        // Diagramas V(x) y M(x)
+        dibujarDiagrama('canvasCortante', m, res.puntos, 'V', `Cortante V(x) [${m.uFuerza}]`, '#4B1C71', 'rgba(75, 28, 113, 0.14)');
+        dibujarDiagrama('canvasMomento', m, res.puntos, 'M', `Momento Flector M(x) [${m.uFuerza}·${m.uLong}]`, '#F37021', 'rgba(243, 112, 33, 0.16)');
+
+        // Selector de puntos notables
+        const selNotable = document.getElementById('selPuntoNotable');
+        const unicosX = [...new Set(res.filasNotables.map(f => f.x))];
+        selNotable.innerHTML = `<option value="">-- Elegir punto notable --</option>` +
+            unicosX.map(x => `<option value="${x}">x = ${fmt3(x)} ${m.uLong}</option>`).join('');
+
+        // Tabla de puntos notables
+        document.getElementById('tablaPuntosCriticos').innerHTML = `
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Coordenada x (${m.uLong})</th>
+                        <th>Evaluación</th>
+                        <th>Fuerza Axial N(x) (${m.uFuerza})</th>
+                        <th>Fuerza Cortante V(x) (${m.uFuerza})</th>
+                        <th>Momento Flector M(x) (${m.uFuerza}·${m.uLong})</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${res.filasNotables.map(f => `
+                        <tr>
+                            <td><strong>${fmt3(f.x)}</strong></td>
+                            <td>${f.tag}</td>
+                            <td>${fmt3(f.N)}</td>
+                            <td><strong>${fmt3(f.V)}</strong></td>
+                            <td><strong>${fmt3(f.M)}</strong></td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        `;
+
+        // Sección de Fuerzas Internas en el corte xc
+        const signoN = c.esIzq ? '+ N(x_c) = 0' : '- N(x_c) = 0';
+        const signoV = c.esIzq ? '- V(x_c) = 0' : '+ V(x_c) = 0';
+        const signoM = c.esIzq ? '+ M(x_c) = 0' : '- M(x_c) = 0';
+
+        document.getElementById('resultadoFuerzasInternas').innerHTML = `
+            <div class="corte-grid">
+                <div>
+                    <canvas id="canvasCorteDCL"></canvas>
+                </div>
+                <div class="step-card">
+                    <strong>✂️ Equilibrio Estático en el Corte — ${c.ladoTitulo}</strong>
+                    <div class="eq-box">
+                        <b>1. Fuerza Axial N(x<sub>c</sub>) [∑Fx = 0 →+]:</b><br>
+                        &nbsp;&nbsp;${c.eqFxStr} ${signoN}<br>
+                        &nbsp;&nbsp;⇒ <b>N(${fmt3(c.xc)}) = ${fmt3(c.N)} ${m.uFuerza}</b> ${c.N > 1e-8 ? '(Tracción)' : (c.N < -1e-8 ? '(Compresión)' : '(Nula)')}<br><br>
+                        <b>2. Fuerza Cortante V(x<sub>c</sub>) [∑Fy = 0 ↑+]:</b><br>
+                        &nbsp;&nbsp;${c.eqFyStr} ${signoV}<br>
+                        &nbsp;&nbsp;⇒ <b>V(${fmt3(c.xc)}) = ${fmt3(c.V)} ${m.uFuerza}</b><br><br>
+                        <b>3. Momento Flector M(x<sub>c</sub>) [∑M<sub>corte</sub> = 0 ↺+]:</b><br>
+                        &nbsp;&nbsp;${c.eqMStr} ${signoM}<br>
+                        &nbsp;&nbsp;⇒ <b>M(${fmt3(c.xc)}) = ${fmt3(c.M)} ${m.uFuerza}·${m.uLong}</b>
+                    </div>
+                </div>
+            </div>
+        `;
+        dibujarDCLCorte(m, res);
+
+        // Memoria de cálculo completa
+        document.getElementById('memoriaPasoAPaso').innerHTML = `
+            <div class="step-card">
+                <strong>📌 Resultantes de Cargas Externas Actuantes:</strong>
+                <div class="eq-box">
+                    ${res.desgloseCargas.length ? res.desgloseCargas.map(t => `• ${t}`).join('<br>') : '• Sin cargas externas aplicadas.'}
+                </div>
+            </div>
+            <div class="step-card orange">
+                <strong>🏗️ Cálculo Analítico de Reacciones en Apoyos:</strong>
+                <div class="eq-box">${res.memoriaReacHTML}</div>
+            </div>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Reacción</th><th>Ubicación x (${m.uLong})</th><th>Descripción</th><th>Magnitud</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${res.reacciones.map(r => {
+                        const val = Math.abs(r.fx) > 1e-9 ? r.fx : (Math.abs(r.fy) > 1e-9 ? r.fy : r.m);
+                        const un = Math.abs(r.m) > 1e-9 ? `${m.uFuerza}·${m.uLong}` : m.uFuerza;
+                        return `
+                            <tr>
+                                <td><strong>${r.label}</strong></td>
+                                <td>${fmt3(r.x)}</td>
+                                <td>${r.desc}</td>
+                                <td><strong>${fmt3(val)} ${un}</strong></td>
+                            </tr>
+                        `;
+                    }).join('')}
+                </tbody>
+            </table>
+        `;
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('canvasViga2D').addEventListener('click', (evt) => {
+            if (!mapaViga2D) return;
+            const rect = evt.target.getBoundingClientRect();
+            const px = evt.clientX - rect.left;
+            const rel = (px - mapaViga2D.padL) / mapaViga2D.beamW;
+            const xClic = Math.max(0, Math.min(mapaViga2D.L, rel * mapaViga2D.L));
+            document.getElementById('inputCorteX').value = xClic.toFixed(2);
+            document.getElementById('sliderCorte').value = xClic.toFixed(2);
+            actualizarTodo();
+        });
+        cargarEjemplo();
+    });
+</script>
+</body>
+</html>
